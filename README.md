@@ -2,7 +2,7 @@
 
 NovaBlog is a multi-author journal built with Laravel 13 and Blade. Writers can preview a draft, publish it under a stable URL, and follow its readership from a personal dashboard. Readers can explore topics, join discussions, and save stories for later.
 
-[Install locally](#local-installation) · [Demo account](#demo-account) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Database ERD](#database-erd) · [Testing](#testing)
+[Install locally](#local-installation) · [Demo account](#demo-account) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Database ERD](#database-erd) · [Testing](#testing) · [Railway](#railway-with-persistent-sqlite)
 
 ![NovaBlog desktop homepage showing the featured article, trending stories, topics and search filters](resources/images/screenshots/desktop.jpg)
 
@@ -220,5 +220,34 @@ Laravel Boost is a development dependency. Its project conventions live in [AGEN
 1. Install dependencies from the lock files and run tests in CI. Build assets with `npm ci` and `npm run build`. Include `public/build` in the release.
 2. Use `composer install --no-dev --optimize-autoloader` for runtime dependencies. Set `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, an HTTPS application URL, a persistent application key, database credentials and a working mail transport.
 3. Serve only the `public` directory over HTTPS. Grant the application write access to `storage` and `bootstrap/cache`. Persist the database and private uploads across deployments.
-4. Back up data before applying `php artisan migrate --force`. Run `php artisan optimize` and supervise workers if using queued jobs. Keep demo accounts out of production.
+4. Back up data before applying `php artisan migrate --force`. Run `php artisan optimize` and supervise workers if using queued jobs. Keep the local demo accounts out of production.
 5. Check `/up`, sign-in, mail delivery, publication, draft permissions and uploads. Test database migrations on the target engine before changing from SQLite.
+
+### Railway with persistent SQLite
+
+The production portfolio is a separate, optional import. The default `DatabaseSeeder` remains restricted to local and testing environments. Running `php artisan db:seed --force` without a class still refuses to load the local demo accounts in production.
+
+1. Back up the Railway volume before migrating. Keep the existing production environment, debug settings and application key unchanged. Use PHP 8.4.1 or later with PDO SQLite enabled. The portfolio seeder works without Faker or development dependencies.
+2. Deploy the revision containing [PortfolioSeeder](database/seeders/PortfolioSeeder.php) and its [tracking migration](database/migrations/2026_01_02_000001_create_portfolio_seed_runs_table.php). Keep the existing persistent volume and database path. For example, a volume mounted at `/data` can hold `DB_DATABASE=/data/database.sqlite` with `DB_CONNECTION=sqlite`.
+3. Open [Railway SSH](https://docs.railway.com/cli/ssh) for the running service in the intended environment. From a linked local project, run `railway ssh` and select the service. Railway mounts [persistent volumes](https://docs.railway.com/volumes) at runtime, so run SQLite commands inside the deployed container. Build and pre-deploy steps cannot access the mounted database.
+4. From the application directory in that shell, confirm the configured path matches the existing database on the volume. Check that the expected migrations are present. Stop if the path is different or the database appears unexpectedly empty.
+
+~~~sh
+php -v
+php artisan config:show database.default
+php artisan config:show database.connections.sqlite.database
+php artisan migrate:status
+~~~
+
+After reviewing pending migrations, run the following commands in the same shell.
+
+~~~sh
+php artisan migrate --force
+php artisan db:seed --class=PortfolioSeeder --force
+~~~
+
+The first import publishes 50 articles by five fictional authors across eight categories and 15 tags, with 100 comments including replies and 123 likes. Check the homepage and an author profile. Existing category or tag names are reused without edits. Conflicting author identities and slugs receive numeric suffixes. No existing user, article or interaction is updated or deleted.
+
+Each author receives an independently generated random password stored only as a hash and a non-deliverable address under `portfolio.invalid`. No login credentials are printed. There is no demo-login route. The local credentials above do not grant access to these authors.
+
+The import and its unique `portfolio_seed_runs` record share a transaction. A failed import rolls back and can be retried. After success, repeat runs report that the portfolio was already imported and leave subsequent edits and removals alone. Preserve the tracking table when backing up and restoring the database.

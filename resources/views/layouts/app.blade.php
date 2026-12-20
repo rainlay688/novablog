@@ -33,7 +33,7 @@ document.documentElement.classList.toggle('dark',dark);
 <p role="status" class="panel mb-5">Email verified.</p>
 @endif
 @if(session('status') && !request()->routeIs('login','password.request','profile.edit','verification.notice'))<p role="status" class="panel mb-5">{{ str(session('status'))->headline() }}</p>@endif
-@if ($errors->any())
+@if (isset($errors) && $errors->any())
     <div class="mb-5 rounded-xl border border-red-300 bg-red-50 px-5 py-4 text-red-900 dark:border-red-400/60 dark:bg-red-950/40 dark:text-red-100" role="alert">
         <p class="font-semibold">Please check the form and try again.</p>
         @foreach ($errors->getMessages() as $field => $messages)
