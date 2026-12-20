@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --forest: #164E3E;
+        --field-bg: #fff;
+        --field-text: #172c28;
+        --field-border: #c7cbc7;
+        --field-hover: #899891;
+        --field-hint: #626f68;
+        --error: #ac2626;
+        --error-bg: #fff6f5;
+        --focus-glow: none;
+    }
+
+    .dark {
+        color-scheme: dark;
+        --field-bg: #132321;
+        --field-text: #f5f6f3;
+        --field-border: #52625f;
+        --field-hover: #91a49e;
+        --field-hint: #a8bab4;
+        --error: #ffaaa2;
+        --error-bg: #352426;
+        /* Diffuse mint light separates the green outline from dark surfaces. */
+        --focus-glow: 0 0 9px 3px rgb(170 244 209 / 65%);
+    }
+
+    * { @apply border-stone-300 dark:border-slate-700; }
+    a:hover, button:hover { @apply text-orange-700 dark:text-orange-300; }
+    main, h1, h2, h3, p { overflow-wrap: anywhere; }
+    main:focus { outline: none; }
+}
+
+@layer components {
+    .wrap { @apply mx-auto w-[92%] max-w-7xl; }
+    .btn { @apply inline-flex items-center justify-center bg-[#164E3E] dark:bg-orange-200 px-5 py-2.5 rounded-full text-white dark:text-stone-900 font-semibold text-sm hover:bg-orange-800 hover:text-white dark:hover:text-black dark:hover:bg-orange-300; }
+    .panel { @apply rounded-2xl border p-5 md:p-8 bg-white dark:bg-gray-800; }
+    .heading { @apply font-serif text-3xl md:text-4xl tracking-tight; }
+    .kicker { @apply uppercase font-bold tracking-[0.16em] text-xs text-orange-800 dark:text-orange-300; }
+    .muted { @apply text-stone-600 dark:text-stone-300 text-sm; }
+    .cards { @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10 my-7; }
+    .chip { @apply rounded-full px-4 py-2 border text-sm hover:border-orange-500; }
+    .btn, .chip, #main-nav a, #main-nav button, button[type=submit] { min-height: 44px; }
+    .chip, #main-nav a { @apply inline-flex items-center; }
+    .panel form > .flex { @apply flex-wrap gap-y-3; }
+    .panel form input:not([type=checkbox],[type=radio],[type=file]) { font-size: 1rem; }
+    .field { @apply w-full block mt-1 min-w-0; }
+    .field-label { @apply block font-medium text-sm text-stone-700 dark:text-stone-200; }
+    .field-errors { @apply text-sm mt-2 space-y-1; color: var(--error); }
+    #reactions, #discussion { scroll-margin-top: 1.5rem; }
+}
+
+/* Keep the native controls and Tailwind Forms on one focus system. */
+:is(input:not([type=hidden]), select, textarea) {
+    accent-color: var(--forest);
+    border: 1px solid var(--field-border);
+    background-color: var(--field-bg);
+    color: var(--field-text);
+    border-radius: .625rem;
+    max-width: 100%;
+    box-shadow: none;
+}
+
+input:not([type=hidden],[type=checkbox],[type=radio]), select, textarea {
+    min-height: 44px;
+    padding: .625rem .875rem;
+}
+
+input::placeholder, textarea::placeholder { color: var(--field-hint); }
+textarea { resize: vertical; }
+select:not([multiple]) { padding-right: 2.375rem; cursor: pointer; }
+.dark select:not([multiple]) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23BCD2CB' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E");
+}
+
+input:is([type=checkbox],[type=radio]) {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    color: var(--forest);
+    border-color: var(--field-hover);
+}
+input[type=checkbox] { border-radius: .3125rem; }
+input[type=radio] { border-radius: 50%; }
+input:is([type=checkbox],[type=radio]):checked {
+    background-color: var(--forest);
+    border-color: var(--forest);
+}
+.dark input:is([type=checkbox],[type=radio]):checked { border-color: #92c9ae; }
+
+input[type=file].field {
+    padding: .375rem;
+    cursor: pointer;
+    font-size: .875rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+input::file-selector-button {
+    padding: .45rem .85rem;
+    margin-right: .75rem;
+    border: 0;
+    border-radius: .4rem;
+    font-weight: 600;
+    background: #e4f0e9;
+    color: var(--forest);
+    cursor: pointer;
+}
+.dark input::file-selector-button { background: #285446; color: #edfff6; }
+input:hover::file-selector-button { background: var(--forest); color: white; }
+
+:is(input,select,textarea):enabled:hover:not(:checked,:focus) { border-color: var(--field-hover); }
+:is(input,select,textarea):disabled { opacity: .65; cursor: not-allowed; }
+:is(input,select,textarea):is([aria-invalid=true],:user-invalid):not(:focus) {
+    border-color: var(--error);
+    background-color: var(--error-bg);
+}
+:is(input,select,textarea):is([aria-invalid=true],:user-invalid):hover:not(:focus) {
+    border-color: var(--error);
+}
+
+/* The outline touches the matching border so focus reads as a single stroke. */
+:root :is(input, select, textarea):focus,
+:is(input, select, textarea):enabled:hover:focus,
+:root input:is([type=checkbox],[type=radio]):focus,
+.dark input:is([type=checkbox],[type=radio]):checked:focus {
+    border-color: var(--forest);
+    outline: 2px solid var(--forest);
+    outline-offset: 0;
+    box-shadow: var(--focus-glow);
+}
+
+:is(a,button,summary,[tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--forest);
+    outline-offset: 3px;
+    box-shadow: var(--focus-glow);
+}
+
+@media (forced-colors: active) {
+    :is(input,select,textarea,a,button,summary):focus-visible {
+        outline: 3px solid Highlight !important;
+        outline-offset: 2px !important;
+    }
+    input:is([type=checkbox],[type=radio]) { appearance: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+[x-cloak] { display: none; }
+form[aria-busy=true] button { opacity: .55; cursor: wait; }
