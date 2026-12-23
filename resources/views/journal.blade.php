@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :canonical="$canonical">
 <x-slot:title>{{ $writer?->name ?? ($featured ? 'Independent stories' : 'Explore stories') }}</x-slot:title>
 @if($writer)
 <div class="panel mb-8"><x-byline :user="$writer"/><h1 class="heading my-3">{{ '@'.$writer->username }}</h1><p>{{$writer->bio}}</p></div>

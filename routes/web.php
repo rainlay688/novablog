@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\EngagementController;
+use App\Http\Controllers\IndexingController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
@@ -8,6 +9,11 @@ use App\Models\Post;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+
+Route::get('/robots.txt', [IndexingController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [IndexingController::class, 'sitemap'])->name('sitemap');
+Route::get('/sitemap-{page}.xml', [IndexingController::class, 'sitemap'])
+    ->where('page', '[1-9][0-9]{0,4}')->name('sitemap.page');
 
 Route::get('/', [JournalController::class, 'index'])->name('home');
 Route::get('/authors/{writer:username}', [JournalController::class, 'index'])->name('author');

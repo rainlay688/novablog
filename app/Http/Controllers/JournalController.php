@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\CanonicalUrl;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Tag;
@@ -12,6 +13,8 @@ use Illuminate\View\View;
 
 class JournalController extends Controller
 {
+    public function __construct(private readonly CanonicalUrl $urls) {}
+
     public function index(Request $request, ?User $writer = null): View
     {
         $f = $request->validate(['q' => 'nullable|string|max:150', 'category' => 'nullable|string|max:255', 'author' => 'nullable|string|max:255', 'tag' => 'nullable|string|max:255', 'sort' => 'nullable|in:latest,oldest,views,likes']);
@@ -41,7 +44,19 @@ class JournalController extends Controller
         $featured = $home ? Post::published()->cards()->orderByDesc('views_count')->first() : null;
         $trending = $home ? Post::published()->cards()->orderByDesc('likes_count')->orderByDesc('comments_count')->limit(3)->get() : null;
 
-        return view('journal', compact('posts', 'categories', 'writer', 'featured', 'trending') + ['tags' => Tag::orderBy('name')->get(['name', 'slug']), 'authors' => $writer ? [] : User::whereHas('posts', fn ($q) => $q->published())->orderBy('name')->get(['name', 'username'])]);
+        $canonical = null;
+        if ($home) {
+            $canonical = $this->urls->route('home');
+        } elseif ($posts->onFirstPage() && $posts->isNotEmpty()) {
+            $filters = array_filter($f, fn ($value) => filled($value));
+            if (! $writer && array_keys($filters) === ['category']) {
+                $canonical = $this->urls->category($posts->first()->category->slug);
+            } elseif ($writer && ! $filters) {
+                $canonical = $this->urls->route('author', ['writer' => $writer->username]);
+            }
+        }
+
+        return view('journal', compact('posts', 'categories', 'writer', 'featured', 'trending', 'canonical') + ['tags' => Tag::orderBy('name')->get(['name', 'slug']), 'authors' => $writer ? [] : User::whereHas('posts', fn ($q) => $q->published())->orderBy('name')->get(['name', 'username'])]);
     }
 
     public function show(Request $request, Post $post): View
@@ -60,7 +75,9 @@ class JournalController extends Controller
         }
         $related = Post::published()->cards()->where('category_id', $post->category_id)->whereKeyNot($post->id)->latest('published_at')->limit(3)->get();
 
-        return view('story', compact('post', 'comments', 'related'));
+        $canonical = $post->isPublic() ? $this->urls->story($post->slug) : null;
+
+        return view('story', compact('post', 'comments', 'related', 'canonical'));
     }
 
     public function dashboard(Request $request): View

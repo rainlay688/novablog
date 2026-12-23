@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $title ?? 'Independent stories' }} · NovaBlog</title>
+@if ($canonical)
+<link rel="canonical" href="{{ $canonical }}">
+@else
+<meta name="robots" content="noindex, follow">
+@endif
 <meta name="description" content="{{ $description ?? 'Perspectives on design, culture and the world around us.' }}">
 <script>
 let dark = matchMedia('(prefers-color-scheme: dark)').matches;

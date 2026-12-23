@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-app-layout :canonical="$canonical">
 <x-slot:title>{{$post->meta_title?:$post->title}}</x-slot:title>
 <x-slot:description>{{$post->meta_description?:$post->excerpt}}</x-slot:description>
 <article class="max-w-4xl mx-auto">
