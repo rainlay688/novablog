@@ -69,16 +69,34 @@ class Post extends Model
 
     public function thumbnail(): string
     {
-        $cover = $this->cover();
-        if (str_starts_with($cover, 'https://picsum.photos/seed/')) {
-            return preg_replace('~/[0-9]+/[0-9]+$~', '/640/400', $cover);
-        }
-
-        return $cover;
+        return $this->imageUrl(thumbnail: true);
     }
 
     public function cover(): string
     {
-        return $this->feature_image ? (str_starts_with($this->feature_image, 'https://picsum.photos/') ? $this->feature_image : route('cover', $this)) : asset('cover.svg');
+        return $this->imageUrl(thumbnail: false);
+    }
+
+    private function imageUrl(bool $thumbnail): string
+    {
+        $image = $this->feature_image;
+        if (! $image) {
+            return asset('cover.svg');
+        }
+
+        // Existing PortfolioSeeder rows retain their original URLs across deployments.
+        if (preg_match('~\Ahttps://picsum\.photos/seed/novablog-portfolio-([1-4]?[0-9])/1400/900\z~', $image, $matches)) {
+            return '/portfolio/'.$matches[1].($thumbnail ? '-card.jpg' : '.jpg');
+        }
+
+        if (! str_starts_with($image, 'https://picsum.photos/')) {
+            return route('cover', $this);
+        }
+
+        if ($thumbnail && str_starts_with($image, 'https://picsum.photos/seed/')) {
+            return preg_replace('~/[0-9]+/[0-9]+$~', '/640/400', $image);
+        }
+
+        return $image;
     }
 }

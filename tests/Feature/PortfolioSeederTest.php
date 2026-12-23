@@ -18,6 +18,38 @@ class PortfolioSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_existing_portfolio_covers_and_cards_use_complete_same_origin_jpegs(): void
+    {
+        $this->seed(PortfolioSeeder::class);
+        $posts = Post::orderBy('id')->get();
+        $this->assertCount(50, $posts);
+
+        foreach ($posts as $index => $post) {
+            $this->assertSame("https://picsum.photos/seed/novablog-portfolio-{$index}/1400/900", $post->feature_image);
+            $this->assertSame("/portfolio/{$index}.jpg", $post->cover());
+            $this->assertSame("/portfolio/{$index}-card.jpg", $post->thumbnail());
+            foreach ([$post->cover() => [1400, 900], $post->thumbnail() => [640, 400]] as $url => $dimensions) {
+                $file = public_path(ltrim($url, '/'));
+                $this->assertFileExists($file);
+                $this->assertSame([...$dimensions, IMAGETYPE_JPEG], array_slice(getimagesize($file), 0, 3), $url);
+                $this->assertSame("\xFF\xD9", file_get_contents($file, offset: -2), $url);
+            }
+        }
+
+        $this->get('/')->assertOk()->assertSee('src="/portfolio/0-card.jpg"', false)->assertDontSee('picsum.photos');
+        $this->get('/read/a-brass-band-on-the-last-train-north')->assertOk()
+            ->assertSee('src="/portfolio/0.jpg"', false)->assertDontSee('picsum.photos');
+    }
+
+    public function test_replacement_uploads_continue_to_use_the_protected_cover_route(): void
+    {
+        $post = Post::factory()->create(['feature_image' => 'covers/upload.jpg']);
+        $this->assertSame(route('cover', $post), $post->cover());
+        $this->assertSame($post->cover(), $post->thumbnail());
+        $post->feature_image = null;
+        $this->assertSame(asset('cover.svg'), $post->cover());
+    }
+
     public function test_portfolio_is_complete_and_has_no_demo_login(): void
     {
         $this->artisan('db:seed', ['--class' => 'PortfolioSeeder', '--force' => true])->assertSuccessful();
